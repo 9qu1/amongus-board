@@ -271,6 +271,10 @@ kbd { display: inline-block; padding: 1px 7px; border-radius: 5px; border: 1px s
   .top { gap: 8px; }
   .top .brand { font-size: 15px; }
   .top .btn { padding: 0 10px; font-size: 13px; }
+  .toolbar { gap: 6px; padding: 6px 8px; }
+  .toolbar .seg > button { padding: 0 8px; }
+  .pen-opts { gap: 6px; padding-left: 6px; }
+  .toolbar .toggle { padding: 0 8px; }
 }
 @media (min-width: 981px) and (max-width: 1200px) {
   .top { flex-wrap: wrap; }
@@ -284,4 +288,7 @@ kbd { display: inline-block; padding: 1px 7px; border-radius: 5px; border: 1px s
   .clock { font-size: 20px; padding: 5px 8px; order: 1; }
   .top .btn { order: 2; flex: 1 1 auto; height: 32px; padding: 0 6px; font-size: 12px; }
   .top #btn-meeting { flex-basis: 100%; order: 6; }
+}
+@media (max-width: 980px) {
+  .pen-opts { padding-left: 0; }
 }
