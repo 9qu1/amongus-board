@@ -81,8 +81,6 @@
       gameId: newGameId(),
       keepGames: 30,
       showCams: false,
-      mapMode: 'simple',
-      mapDim: 0.8,
     };
   }
   function load() {
@@ -96,7 +94,8 @@
         s.cur = Math.min(Math.max(0, s.cur | 0), s.rounds.length - 1);
         s.pen = Object.assign(defaultState().pen, s.pen || {});
         if (!KEEP_CHOICES.includes(s.keepGames)) s.keepGames = 30;
-        if (!(s.mapDim >= 0.3 && s.mapDim <= 1)) s.mapDim = 0.8;
+        delete s.mapMode;
+        delete s.mapDim;
         return s;
       }
     } catch (e) { }
@@ -247,18 +246,6 @@
     g.arcTo(x, y, x + rt, y, rt);
     g.closePath();
   }
-  let mapImg = null;
-  const useImg = () => state.mapMode === 'image' && !!mapImg;
-  function drawMapImage(g, v, o, dim) {
-    const b = MAP.bounds;
-    const kx = (b.maxX - b.minX) / o.rect.w * v.scale, ky = (b.maxY - b.minY) / o.rect.h * v.scale;
-    const x = v.ox + b.minX * v.scale - o.rect.x * kx, y = v.oy - b.maxY * v.scale - o.rect.y * ky;
-    const w = o.img.width * kx, h = o.img.height * ky;
-    g.imageSmoothingQuality = 'high';
-    g.drawImage(o.img, x, y, w, h);
-    g.fillStyle = 'rgba(7, 11, 23, ' + (1 - dim) + ')';
-    g.fillRect(x, y, w, h);
-  }
   function drawCams(g, v, k) {
     const fs = Math.max(9, Math.min(20, 10.5 * k));
     for (const c of MAP.cams || []) {
@@ -284,17 +271,14 @@
     }
   }
   function drawMap(g, v, k) {
-    if (useImg()) drawMapImage(g, v, mapImg, state.mapDim);
     g.save();
     g.transform(v.scale, 0, 0, -v.scale, v.ox, v.oy);
+    g.fillStyle = '#16234a';
+    g.fill(MAP.floorPath, 'evenodd');
     g.lineJoin = 'round';
-    if (!useImg()) {
-      g.fillStyle = '#16234a';
-      g.fill(MAP.floorPath, 'evenodd');
-      g.strokeStyle = 'rgba(150, 190, 255, 0.9)';
-      g.lineWidth = 1.6 / v.scale;
-      g.stroke(MAP.floorPath);
-    }
+    g.strokeStyle = 'rgba(150, 190, 255, 0.9)';
+    g.lineWidth = 1.6 / v.scale;
+    g.stroke(MAP.floorPath);
     if (state.showVentLinks && state.showVents) {
       g.setLineDash([5 / v.scale, 5 / v.scale]);
       g.strokeStyle = 'rgba(110, 225, 175, 0.55)';
@@ -1119,7 +1103,6 @@
     if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); redo(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (k === 'c') { toggleCams(); return; }
-    if (k === 'm') { toggleMapMode(); return; }
     if (past && k !== 'f') return;
     if (k === 'v') setTool('move');
     else if (k === 'p') setTool('pen');
@@ -1899,192 +1882,13 @@
   $('#past-list').addEventListener('click', openHistory);
   $('#past-back').addEventListener('click', closePast);
 
-  function renderViewButtons() {
-    const set = (id, on) => { $(id).classList.toggle('on', on); $(id).setAttribute('aria-pressed', String(on)); };
-    set('#btn-cams', !!state.showCams);
-    set('#btn-mapimg', useImg());
+  function renderCamButton() {
+    $('#btn-cams').classList.toggle('on', !!state.showCams);
+    $('#btn-cams').setAttribute('aria-pressed', String(!!state.showCams));
   }
-  function toggleCams() { state.showCams = !state.showCams; save(); renderViewButtons(); requestDraw(); }
-  function toggleMapMode() {
-    if (!mapImg) { openMapImg(); return; }
-    state.mapMode = state.mapMode === 'image' ? 'simple' : 'image';
-    save(); renderViewButtons(); requestDraw();
-  }
-  function withMapStore(mode, fn) {
-    return new Promise((ok, ng) => {
-      const q = indexedDB.open('amongus-board-map', 1);
-      q.onupgradeneeded = () => { q.result.createObjectStore('map'); };
-      q.onerror = () => ng(q.error);
-      q.onsuccess = () => {
-        const tx = q.result.transaction('map', mode);
-        const r = fn(tx.objectStore('map'));
-        tx.oncomplete = () => { q.result.close(); ok(r.result); };
-        tx.onerror = tx.onabort = () => { q.result.close(); ng(tx.error); };
-      };
-    });
-  }
-  async function loadMapImg() {
-    try {
-      const o = await withMapStore('readonly', (s) => s.get('airship'));
-      if (o && o.blob && o.rect) mapImg = { img: await createImageBitmap(o.blob), blob: o.blob, rect: o.rect };
-    } catch (e) { }
-    renderViewButtons();
-    requestDraw();
-  }
-
-  const dlgMi = $('#dlg-mapimg');
-  const miCv = $('#mi-cv');
-  const MI_MAX = 3000;
-  const MI_PAD = 14;
-  let mi = null;
-  function openMapImg() {
-    closeEditor(true);
-    disarm();
-    mi = mapImg ? { img: mapImg.img, blob: mapImg.blob, rect: Object.assign({}, mapImg.rect) } : null;
-    $('#mi-dim').value = state.mapDim;
-    dlgMi.showModal();
-    renderMapImg();
-  }
-  function renderMapImg() {
-    $('#mi-work').hidden = !mi;
-    $('#mi-ok').disabled = !mi;
-    $('#mi-drop').hidden = !mapImg;
-    $('#mi-pick').textContent = mi ? 'ほかの画像を選ぶ' : '画像を選ぶ';
-    if (mi) drawMapImg();
-  }
-  function miView() {
-    const w = miCv.clientWidth || 600;
-    const maxH = Math.max(220, window.innerHeight * 0.5);
-    const s = Math.min((w - MI_PAD * 2) / mi.img.width, (maxH - MI_PAD * 2) / mi.img.height);
-    return { w: w, h: Math.round(mi.img.height * s + MI_PAD * 2), s: s, x: (w - mi.img.width * s) / 2, y: MI_PAD };
-  }
-  function miCorners(t) {
-    const r = mi.rect;
-    return [[0, 0], [1, 0], [0, 1], [1, 1]].map((c) => ({ cx: c[0], cy: c[1], x: t.x + (r.x + r.w * c[0]) * t.s, y: t.y + (r.y + r.h * c[1]) * t.s }));
-  }
-  function drawMapImg() {
-    if (!mi || !MAP) return;
-    const t = miView(), d = window.devicePixelRatio || 1;
-    miCv.style.height = t.h + 'px';
-    miCv.width = Math.round(t.w * d); miCv.height = Math.round(t.h * d);
-    const g = miCv.getContext('2d');
-    g.setTransform(d, 0, 0, d, 0, 0);
-    g.fillStyle = '#070b17';
-    g.fillRect(0, 0, t.w, t.h);
-    g.imageSmoothingQuality = 'high';
-    g.drawImage(mi.img, t.x, t.y, mi.img.width * t.s, mi.img.height * t.s);
-    g.fillStyle = 'rgba(7, 11, 23, ' + (1 - $('#mi-dim').value) + ')';
-    g.fillRect(t.x, t.y, mi.img.width * t.s, mi.img.height * t.s);
-    const b = MAP.bounds, r = mi.rect;
-    const kx = r.w * t.s / (b.maxX - b.minX), ky = r.h * t.s / (b.maxY - b.minY);
-    const line = new Path2D();
-    line.addPath(MAP.floorPath, new DOMMatrix([kx, 0, 0, -ky, t.x + r.x * t.s - b.minX * kx, t.y + r.y * t.s + b.maxY * ky]));
-    g.lineJoin = 'round';
-    g.strokeStyle = 'rgba(0, 0, 0, 0.75)'; g.lineWidth = 4; g.stroke(line);
-    g.strokeStyle = '#4dffb8'; g.lineWidth = 1.8; g.stroke(line);
-    g.setLineDash([5, 5]);
-    g.strokeStyle = 'rgba(255, 210, 63, 0.8)'; g.lineWidth = 1.5;
-    g.strokeRect(t.x + r.x * t.s, t.y + r.y * t.s, r.w * t.s, r.h * t.s);
-    g.setLineDash([]);
-    for (const c of miCorners(t)) {
-      g.beginPath(); g.arc(c.x, c.y, 9, 0, Math.PI * 2);
-      g.fillStyle = '#ffd23f'; g.fill();
-      g.lineWidth = 2; g.strokeStyle = '#1b1600'; g.stroke();
-    }
-  }
-  async function takeMapImg(file) {
-    if (!file || !/^image\//.test(file.type)) { toast('画像のファイルを選んでください'); return; }
-    try {
-      let img = await createImageBitmap(file);
-      let blob = file;
-      const s = Math.min(1, MI_MAX / Math.max(img.width, img.height));
-      if (s < 1 || file.size > 8e6) {
-        const c = document.createElement('canvas');
-        c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
-        const g = c.getContext('2d');
-        g.imageSmoothingQuality = 'high';
-        g.drawImage(img, 0, 0, c.width, c.height);
-        blob = await new Promise((ok) => c.toBlob(ok, 'image/webp', 0.9));
-        img = await createImageBitmap(blob);
-      }
-      mi = { img: img, blob: blob, rect: { x: 0, y: 0, w: img.width, h: img.height } };
-      renderMapImg();
-      miCv.focus({ preventScroll: true });
-    } catch (e) { toast('この画像は読み込めませんでした'); }
-  }
-  let miDrag = null;
-  const miPos = (e) => { const r = miCv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-  miCv.addEventListener('pointerdown', (e) => {
-    if (!mi || e.button !== 0 || miDrag) return;
-    e.preventDefault();
-    miCv.focus({ preventScroll: true });
-    miCv.setPointerCapture(e.pointerId);
-    const p = miPos(e), t = miView();
-    const near = miCorners(t).map((c) => ({ c: c, d: Math.hypot(c.x - p.x, c.y - p.y) })).sort((a, b) => a.d - b.d)[0];
-    miDrag = { id: e.pointerId, p: p, s: t.s, rect: Object.assign({}, mi.rect), c: near.d < 26 ? near.c : null };
-  });
-  miCv.addEventListener('pointermove', (e) => {
-    if (!miDrag || e.pointerId !== miDrag.id) return;
-    const p = miPos(e), o = miDrag.rect, c = miDrag.c;
-    const dx = (p.x - miDrag.p.x) / miDrag.s, dy = (p.y - miDrag.p.y) / miDrag.s;
-    const r = mi.rect;
-    if (!c) { r.x = o.x + dx; r.y = o.y + dy; } else {
-      const min = 0.15;
-      const w = Math.max(mi.img.width * min, o.w + (c.cx ? dx : -dx)), h = Math.max(mi.img.height * min, o.h + (c.cy ? dy : -dy));
-      r.x = c.cx ? o.x : o.x + o.w - w; r.y = c.cy ? o.y : o.y + o.h - h;
-      r.w = w; r.h = h;
-    }
-    drawMapImg();
-  });
-  const miEnd = (e) => { if (miDrag && e.pointerId === miDrag.id) miDrag = null; };
-  miCv.addEventListener('pointerup', miEnd);
-  miCv.addEventListener('pointercancel', miEnd);
-  miCv.addEventListener('keydown', (e) => {
-    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-    if (!d || !mi) return;
-    e.preventDefault();
-    const step = (e.shiftKey ? 8 : 1) / miView().s;
-    mi.rect.x += d[0] * step; mi.rect.y += d[1] * step;
-    drawMapImg();
-  });
-  $('#mi-pick').addEventListener('click', () => $('#mi-file').click());
-  $('#mi-file').addEventListener('change', (e) => { takeMapImg(e.target.files[0]); e.target.value = ''; });
-  dlgMi.addEventListener('dragover', (e) => e.preventDefault());
-  dlgMi.addEventListener('drop', (e) => { e.preventDefault(); takeMapImg(e.dataTransfer.files[0]); });
-  document.addEventListener('paste', (e) => {
-    if (!dlgMi.open) return;
-    const f = [...(e.clipboardData ? e.clipboardData.files : [])].find((x) => /^image\//.test(x.type));
-    if (f) { e.preventDefault(); takeMapImg(f); }
-  });
-  $('#mi-dim').addEventListener('input', drawMapImg);
-  $('#mi-ok').addEventListener('click', async () => {
-    if (!mi) return;
-    const next = mi;
-    try { await withMapStore('readwrite', (s) => s.put({ blob: next.blob, rect: next.rect }, 'airship')); }
-    catch (e) { toast('画像を残せませんでした。今だけ使えます'); }
-    mapImg = next;
-    state.mapMode = 'image';
-    state.mapDim = +$('#mi-dim').value;
-    save();
-    dlgMi.close();
-    renderViewButtons();
-    requestDraw();
-  });
-  $('#mi-drop').addEventListener('click', async () => {
-    if (!confirm('読み込んだ画像を消しますか？（盤面のコマや線は残ります）')) return;
-    try { await withMapStore('readwrite', (s) => s.delete('airship')); } catch (e) { toast('画像を消せませんでした'); return; }
-    mapImg = null;
-    state.mapMode = 'simple';
-    save();
-    dlgMi.close();
-    renderViewButtons();
-    requestDraw();
-  });
-  dlgMi.addEventListener('close', () => { mi = null; miDrag = null; });
-  window.addEventListener('resize', () => { if (dlgMi.open) drawMapImg(); });
+  function toggleCams() { state.showCams = !state.showCams; save(); renderCamButton(); requestDraw(); }
   $('#btn-cams').addEventListener('click', toggleCams);
-  $('#btn-mapimg').addEventListener('click', toggleMapMode);
-  $('#mb-mapimg').addEventListener('click', () => { dlgMb.close(); openMapImg(); });
+  try { indexedDB.deleteDatabase('amongus-board-map'); } catch (e) { }
 
   const dlgHelp = $('#dlg-help');
   const helpBody = $('#help-body');
@@ -2168,7 +1972,7 @@
   }
 
   renderUI();
-  renderViewButtons();
+  renderCamButton();
   fetch('airship.json?v=2')
     .then((r) => r.json())
     .then((m) => {
@@ -2177,7 +1981,6 @@
       U = (m.bounds.maxX - m.bounds.minX) / 1000;
       resize();
       fitView();
-      loadMapImg();
     })
     .catch(() => toast('地図を読み込めませんでした。ページを開き直してください'));
   if (!state.players.length) openMembers();

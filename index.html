@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex">
 <meta property="og:title" content="AmongUs盤面整理ボード（エアシップ・非公式）">
 <meta property="og:description" content="Among Us の会議中に盤面を整理する、非公式ファンツールです。">
-<link rel="stylesheet" href="style.css?v=908254725d">
+<link rel="stylesheet" href="style.css?v=de5014dc50">
 </head>
 <body>
 <header class="top">
@@ -60,7 +60,6 @@
       <canvas id="cv"></canvas>
       <div class="board-view" role="group" aria-label="地図の見せ方">
         <button id="btn-cams" class="btn small" type="button" aria-pressed="false" title="カメラに映る範囲を表示（C）">カメラ</button>
-        <button id="btn-mapimg" class="btn small" type="button" aria-pressed="false" title="見やすい地図と、自分で読み込んだ画像の地図を切り替える（M）">画像の地図</button>
       </div>
       <div class="board-ctl">
         <button id="btn-fit" class="btn small" type="button" title="地図の全体を表示（F）">全体</button>
@@ -117,7 +116,6 @@
       <label><input id="mb-vents" type="checkbox"> ベント</label>
       <label><input id="mb-ventlinks" type="checkbox"> ベントのつながり</label>
     </div>
-    <button id="mb-mapimg" class="btn small mb-mapimg" type="button">画像の地図を選ぶ・合わせる</button>
   </div>
   <div class="dlg-foot"><button class="btn accent" type="button" data-close>閉じる</button><div class="spacer"></div><button class="btn help" type="button" data-help>使い方を見る</button></div>
 </dialog>
@@ -142,29 +140,6 @@
     <div id="hs-list" class="mlist"></div>
   </div>
   <div class="dlg-foot"><button class="btn" type="button" data-close>閉じる</button></div>
-</dialog>
-
-<dialog id="dlg-mapimg" class="dlg wide">
-  <div class="dlg-head"><h2>画像の地図</h2><button class="x" type="button" data-close aria-label="閉じる">✕</button></div>
-  <div class="dlg-body">
-    <p class="mi-lead">手持ちのエアシップの画像を、盤面の地図にできます。画像はこのブラウザの中だけに残り、どこにも送られません。</p>
-    <div class="mi-row">
-      <button id="mi-pick" class="btn accent" type="button">画像を選ぶ</button>
-      <span class="hint">画像をここに引っぱってくるか、コピーして Ctrl+V でも入ります</span>
-      <input id="mi-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif" hidden>
-    </div>
-    <div id="mi-work" hidden>
-      <p class="mi-how">緑の線が画像の部屋と重なるように、<b>黄色い四隅</b>を引っぱってください。中を引っぱると全体が動きます。矢印キーで少しずつ動かせます。</p>
-      <canvas id="mi-cv" tabindex="0" aria-label="画像の位置合わせ"></canvas>
-      <label class="frow">画像の明るさ <input id="mi-dim" type="range" min="0.3" max="1" step="0.05"></label>
-    </div>
-  </div>
-  <div class="dlg-foot">
-    <button id="mi-drop" class="btn ghost danger" type="button">画像を消す</button>
-    <div class="spacer"></div>
-    <button class="btn ghost" type="button" data-close>やめる</button>
-    <button id="mi-ok" class="btn accent" type="button">この画像を使う</button>
-  </div>
 </dialog>
 
 <dialog id="dlg-help" class="dlg wide">
@@ -220,7 +195,6 @@
       <div class="hrow"><dt>拡大・縮小</dt><dd>マウスのホイールを回します。スマホは2本指で広げます。</dd></div>
       <div class="hrow"><dt>地図を動かす</dt><dd>「動かす」のときに、何もない所を引っぱります。ペンのときは <kbd>スペース</kbd> を押しながら引っぱります。</dd></div>
       <div class="hrow"><dt>カメラの範囲</dt><dd>地図の左上の「カメラ」で、6つのカメラに映る場所を白い枠で出します（範囲は目安です）。</dd></div>
-      <div class="hrow"><dt>画像の地図</dt><dd>地図の左上の「画像の地図」で、見やすい地図と、自分で読み込んだ画像を切り替えます。画像はこのブラウザの中だけに残ります。位置の直しは「メンバーと設定」からできます。</dd></div>
       <div class="hrow"><dt>元の大きさに戻す</dt><dd>地図の右上の「全体」を押します。</dd></div>
       <div class="hrow"><dt>画像にする</dt><dd>地図の右上の「画像で保存」で、今の盤面が画像になります。</dd></div>
       <div class="hrow"><dt>表示を変える</dt><dd>「メンバーと設定」で、コマの大きさ・コマの名前・部屋の名前・ベントを変えられます。</dd></div>
@@ -263,7 +237,6 @@
       <div class="hrow"><dt><kbd>E</kbd></dt><dd>消しゴム</dd></div>
       <div class="hrow"><dt><kbd>F</kbd></dt><dd>地図の全体を表示</dd></div>
       <div class="hrow"><dt><kbd>C</kbd></dt><dd>カメラの範囲</dd></div>
-      <div class="hrow"><dt><kbd>M</kbd></dt><dd>画像の地図に切り替え</dd></div>
       <div class="hrow"><dt><kbd>Delete</kbd></dt><dd>選んだコマを消す</dd></div>
       <div class="hrow"><dt><kbd>Esc</kbd></dt><dd>置くのをやめる</dd></div>
       <div class="hrow"><dt><kbd>Ctrl</kbd> ＋ <kbd>Z</kbd></dt><dd>元に戻す</dd></div>
@@ -275,6 +248,6 @@
 </dialog>
 
 <div id="toast" class="toast" role="status"></div>
-<script src="app.js?v=f264cf0527"></script>
+<script src="app.js?v=7dfef41cef"></script>
 </body>
 </html>
