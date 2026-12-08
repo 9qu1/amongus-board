@@ -92,6 +92,17 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .board { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; background: var(--bg); }
 #cv { position: absolute; left: 0; top: 0; display: block; touch-action: none; }
 .board-ctl { position: absolute; top: 8px; right: 8px; z-index: 4; display: flex; gap: 6px; }
+.board-view { position: absolute; top: 8px; left: 8px; z-index: 4; display: flex; gap: 6px; }
+.board-view .btn { background: rgba(18, 26, 49, .88); color: var(--muted); }
+.board-view .btn.on { background: #2b3a6b; border-color: #8fa5ff; color: #fff; }
+.mb-mapimg { margin-top: 12px; }
+.mi-lead, .mi-how { margin: 0 0 12px; font-size: 13px; line-height: 1.6; }
+.mi-how { margin-top: 14px; }
+.mi-how b { color: var(--yellow); }
+.mi-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.mi-row .hint { margin: 0; }
+#mi-cv { display: block; width: 100%; border-radius: 8px; border: 1px solid var(--line2); touch-action: none; cursor: move; outline: 0; }
+#mi-cv:focus-visible { border-color: #8fa5ff; }
 .board-ctl .btn { background: rgba(18, 26, 49, .88); backdrop-filter: blur(4px); }
 .editor {
   position: absolute; z-index: 5; display: flex; gap: 6px; align-items: center;
@@ -291,4 +302,7 @@ kbd { display: inline-block; padding: 1px 7px; border-radius: 5px; border: 1px s
 }
 @media (max-width: 980px) {
   .pen-opts { padding-left: 0; }
+}
+@media (max-width: 560px) {
+  .board-view { top: auto; bottom: 8px; }
 }
