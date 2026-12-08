@@ -1853,6 +1853,24 @@
   $('#past-list').addEventListener('click', openHistory);
   $('#past-back').addEventListener('click', closePast);
 
+  const dlgHelp = $('#dlg-help');
+  const helpBody = $('#help-body');
+  function openHelp() {
+    closeEditor(true);
+    disarm();
+    document.querySelectorAll('.hi').forEach((h) => {
+      const k = h.dataset.hi;
+      h.replaceChildren(k === 'crew' ? crewIcon(hexOf('red'), 28) : k === 'body' ? bodyIcon(hexOf('red'), 28) : stampIcon(k, 28));
+    });
+    dlgHelp.showModal();
+    helpBody.scrollTop = 0;
+    helpBody.focus({ preventScroll: true });
+  }
+  document.querySelectorAll('[data-help]').forEach((b) => b.addEventListener('click', openHelp));
+  document.querySelectorAll('[data-jump]').forEach((b) => b.addEventListener('click', () => {
+    helpBody.scrollTop += document.getElementById(b.dataset.jump).getBoundingClientRect().top - helpBody.getBoundingClientRect().top - 8;
+  }));
+
   function exportPng() {
     if (!MAP) return;
     closeEditor(true);
